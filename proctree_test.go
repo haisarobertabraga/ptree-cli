@@ -50,6 +50,12 @@ func TestParsePPIDRejectsMalformed(t *testing.T) {
 	}
 }
 
+func TestParsePPIDRejectsShortLine(t *testing.T) {
+	if _, err := parsePPID("10 (node) S"); err == nil {
+		t.Fatal("expected an error when the stat line stops early")
+	}
+}
+
 func TestBuildTreeLinksChildren(t *testing.T) {
 	roots := BuildTree(sampleProcs())
 	if len(roots) != 1 || roots[0].Proc.PID != 1 {
@@ -93,6 +99,17 @@ func TestFilterDepthLimit(t *testing.T) {
 	roots = Filter(BuildTree(sampleProcs()), "", 1)
 	if got := len(roots[0].Children); got != 2 {
 		t.Errorf("depth 1 children = %d, want 2", got)
+	}
+}
+
+func TestFilterNegativeDepthIsUnlimited(t *testing.T) {
+	roots := Filter(BuildTree(sampleProcs()), "", -1)
+	if len(roots) != 1 {
+		t.Fatalf("roots = %d, want 1", len(roots))
+	}
+	worker := roots[0].Children[0].Children[0].Children[0]
+	if worker.Proc.Name != "worker" {
+		t.Errorf("deepest node = %q, want worker", worker.Proc.Name)
 	}
 }
 
